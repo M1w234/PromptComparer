@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Comparer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #fafaf9;
+            --bg-card: #ffffff;
+            --bg-subtle: #f5f5f4;
+            --text-primary: #1c1917;
+            --text-secondary: #57534e;
+            --text-muted: #a8a29e;
+            --border-light: #e7e5e4;
+            --border-medium: #d6d3d1;
+            --accent-dark: #292524;
+            --accent-success: #65a30d;
+            --accent-danger: #dc2626;
+            --diff-added-bg: #dcfce7;
+            --diff-added-text: #166534;
+            --diff-removed-bg: #fee2e2;
+            --diff-removed-text: #991b1b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-page);
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-light);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-left h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .header-left p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .header-right {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-primary {
+            background: var(--accent-dark);
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary:hover {
+            background: #1c1715;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary:disabled {
+            background: var(--border-medium);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text-primary);
+            border: 1.5px solid var(--border-medium);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-dark);
+            background: var(--bg-subtle);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(0);
+        }
+
+        .btn-success {
+            background: var(--accent-success);
+            color: white;
+            box-shadow: 0 2px 4px rgba(101, 163, 13, 0.2);
+        }
+
+        .btn-success:hover {
+            background: #84cc16;
+            box-shadow: 0 4px 8px rgba(101, 163, 13, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .btn-success:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background: var(--accent-danger);
+            color: white;
+            box-shadow: 0 2px 4px rgba(220, 38, 38, 0.2);
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+            box-shadow: 0 4px 8px rgba(220, 38, 38, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger:active {
+            transform: translateY(0);
+        }
+
+        .btn-icon {
+            padding: 10px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-medium);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+
+        .btn-icon:hover {
+            background: var(--border-light);
+            border-color: var(--accent-dark);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Main Content */
+        .main-content {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Prompts Grid */
+        .prompts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        /* Prompt Card */
+        .panel {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            min-height: 700px;
+            position: relative;
+        }
+
+        .panel:hover .remove-panel-btn {
+            opacity: 1;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .stats {
+            display: flex;
+            gap: 12px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .stat {
+            font-weight: 500;
+        }
+
+        .panel-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+        }
+
+        .panel textarea,
+        .panel .diff-editor {
+            flex: 1;
+            width: 100%;
+            border: none;
+            padding: 16px 20px;
+            font-size: 0.9rem;
+            line-height: 1.7;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            resize: none;
+            background: transparent;
+            color: var(--text-primary);
+            min-height: 580px;
+        }
+
+        .panel textarea:focus {
+            outline: none;
+        }
+
+        .panel textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .diff-editor {
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            outline: none;
+        }
+
+        .diff-editor:empty:before {
+            content: attr(data-placeholder);
+            color: var(--text-muted);
+        }
+
+        .panel.comparing textarea {
+            display: none;
+        }
+
+        .panel.comparing .diff-editor {
+            display: block;
+        }
+
+        .panel:not(.comparing) .diff-editor {
+            display: none;
+        }
+
+        .diff-legend {
+            display: flex;
+            gap: 16px;
+            font-size: 0.8rem;
+            padding: 12px 24px;
+            background: var(--bg-subtle);
+            border-top: 1px solid var(--border-light);
+        }
+
+        .diff-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+        }
+
+        .diff-legend-box {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+        }
+
+        .diff-legend-added {
+            background: var(--diff-added-bg);
+            border: 1px solid var(--diff-added-text);
+        }
+
+        .diff-legend-removed {
+            background: var(--diff-removed-bg);
+            border: 1px solid var(--diff-removed-text);
+        }
+
+        .panel-footer {
+            display: flex;
+            gap: 8px;
+            padding: 12px 20px;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .panel-footer .btn {
+            flex: 1;
+            justify-content: center;
+        }
+
+        .remove-panel-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            border: 1px solid var(--border-medium);
+            border-radius: 6px;
+            width: 28px;
+            height: 28px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            opacity: 0;
+        }
+
+        .remove-panel-btn:hover {
+            background: var(--accent-danger);
+            color: white;
+            border-color: var(--accent-danger);
+            box-shadow: 0 2px 4px rgba(220, 38, 38, 0.2);
+        }
+
+        /* Diff styling */
+        .diff-added {
+            background: var(--diff-added-bg);
+            color: var(--diff-added-text);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-weight: 500;
+        }
+
+        .diff-removed {
+            background: var(--diff-removed-bg);
+            color: var(--diff-removed-text);
+            padding: 1px 4px;
+            border-radius: 3px;
+            text-decoration: line-through;
+            font-weight: 500;
+        }
+
+        .diff-unchanged {
+            color: inherit;
+        }
+
+        /* Action Bar */
+        .action-bar {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .action-bar select {
+            padding: 8px 14px;
+            border: 1px solid var(--border-medium);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-family: inherit;
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .action-bar select:focus {
+            outline: none;
+            border-color: var(--accent-dark);
+        }
+
+        .action-bar-separator {
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
+        .btn-compare {
+            background: var(--accent-dark);
+            color: white;
+        }
+
+        .btn-compare.active {
+            background: var(--accent-danger);
+        }
+
+        .btn-analyze {
+            background: var(--accent-dark);
+            color: white;
+        }
+
+        .btn-analyze:disabled {
+            background: var(--border-medium);
+            cursor: not-allowed;
+        }
+
+        .btn-analyze:disabled[title] {
+            position: relative;
+        }
+
+        /* Analysis Section */
+        .analysis-panel {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            padding: 32px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .analysis-panel.visible {
+            display: block;
+        }
+
+        .analysis-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .analysis-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .analysis-close {
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-medium);
+            border-radius: 6px;
+            width: 32px;
+            height: 32px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .analysis-close:hover {
+            background: var(--border-light);
+        }
+
+        .analysis-content {
+            line-height: 1.8;
+            color: var(--text-primary);
+        }
+
+        .analysis-content h1,
+        .analysis-content h2,
+        .analysis-content h3,
+        .analysis-content h4,
+        .analysis-content h5,
+        .analysis-content h6 {
+            margin: 1.5em 0 0.75em 0;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .analysis-content h1 { font-size: 1.5em; }
+        .analysis-content h2 { font-size: 1.25em; }
+        .analysis-content h3 { font-size: 1.1em; }
+
+        .analysis-content p {
+            margin: 0.75em 0;
+        }
+
+        .analysis-content ul,
+        .analysis-content ol {
+            margin: 0.75em 0;
+            padding-left: 1.5em;
+        }
+
+        .analysis-content li {
+            margin: 0.5em 0;
+        }
+
+        .analysis-content code {
+            background: var(--bg-subtle);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 0.85em;
+        }
+
+        .analysis-content pre {
+            background: var(--bg-subtle);
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 1em 0;
+        }
+
+        .analysis-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .analysis-content strong {
+            font-weight: 600;
+        }
+
+        .analysis-content em {
+            font-style: italic;
+        }
+
+        .analysis-content a {
+            color: var(--accent-dark);
+            text-decoration: underline;
+        }
+
+        .analysis-content hr {
+            border: none;
+            border-top: 1px solid var(--border-light);
+            margin: 1.5em 0;
+        }
+
+        .analysis-loading {
+            text-align: center;
+            padding: 48px;
+            color: var(--text-muted);
+        }
+
+        .spinner {
+            border: 3px solid var(--border-light);
+            border-top: 3px solid var(--accent-dark);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Settings Drawer */
+        .drawer-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 200;
+        }
+
+        .drawer-overlay.visible {
+            display: block;
+        }
+
+        .settings-drawer {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 400px;
+            height: 100%;
+            background: var(--bg-card);
+            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+            z-index: 201;
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .settings-drawer.visible {
+            right: 0;
+        }
+
+        .drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .drawer-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .drawer-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 4px;
+            line-height: 1;
+        }
+
+        .drawer-close:hover {
+            color: var(--text-primary);
+        }
+
+        .drawer-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .drawer-section {
+            margin-bottom: 32px;
+        }
+
+        .drawer-section-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .drawer-input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border-medium);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .drawer-input:focus {
+            outline: none;
+            border-color: var(--accent-dark);
+        }
+
+        .drawer-textarea {
+            width: 100%;
+            min-height: 140px;
+            padding: 12px 14px;
+            border: 1px solid var(--border-medium);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-family: 'JetBrains Mono', monospace;
+            resize: vertical;
+            line-height: 1.5;
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .drawer-textarea:focus {
+            outline: none;
+            border-color: var(--accent-dark);
+        }
+
+        .drawer-help {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .drawer-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .drawer-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .drawer-row .drawer-input {
+            flex: 1;
+        }
+
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: var(--accent-success);
+            margin-top: 8px;
+        }
+
+        .api-status.hidden {
+            display: none;
+        }
+
+        .drawer-footer {
+            padding: 24px;
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            gap: 12px;
+        }
+
+        .drawer-footer .btn {
+            flex: 1;
+            justify-content: center;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--accent-dark);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 300;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Success state for copy */
+        .copied {
+            background: var(--accent-success) !important;
+            border-color: var(--accent-success) !important;
+            color: white !important;
+            box-shadow: 0 2px 4px rgba(101, 163, 13, 0.3) !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .prompts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .main-content {
+                padding: 24px;
+            }
+
+            .action-bar {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .header {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+                padding: 20px;
+            }
+
+            .header-right {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .main-content {
+                padding: 16px;
+            }
+
+            .prompts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .panel {
+                min-height: 300px;
+            }
+
+            .action-bar {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .action-bar select,
+            .action-bar .btn {
+                width: 100%;
+            }
+
+            .settings-drawer {
+                width: 100%;
+                right: -100%;
+            }
+
+            .analysis-panel {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1>Prompt Comparer</h1>
+            <p>Compare, diff, and analyze prompts</p>
+        </div>
+        <div class="header-right">
+            <button class="btn btn-primary" id="addPanelBtn" onclick="addPanel()">+ Add Prompt</button>
+            <button class="btn-icon" onclick="openSettingsDrawer()" title="Settings">⚙️</button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Prompts Grid -->
+        <div class="prompts-grid" id="panelContainer"></div>
+
+        <!-- Action Bar -->
+        <div class="action-bar" id="compareControls">
+            <select id="comparePanel1" onchange="handleCompareSelectChange()">
+                <option value="1">Prompt 1</option>
+            </select>
+            <span class="action-bar-separator">vs</span>
+            <select id="comparePanel2" onchange="handleCompareSelectChange()">
+                <option value="2">Prompt 2</option>
+            </select>
+            <button class="btn btn-compare" id="compareBtn" onclick="toggleCompare()">Show Differences</button>
+            <button class="btn btn-analyze" id="analyzeBtn" onclick="analyzeWithAI()" disabled title="Add API key in settings">Deep Analysis</button>
+            <button class="btn btn-analyze" id="quickAnalyzeBtn" onclick="quickAnalyze()" disabled title="Add API key in settings">Quick Analyze</button>
+        </div>
+
+        <!-- Analysis Panel -->
+        <div id="analysisPanel" class="analysis-panel">
+            <div class="analysis-header">
+                <div class="analysis-title">AI Analysis</div>
+                <button class="analysis-close" onclick="closeAnalysis()">×</button>
+            </div>
+            <div id="analysisContent" class="analysis-content"></div>
+        </div>
+    </main>
+
+    <!-- Settings Drawer Overlay -->
+    <div class="drawer-overlay" id="drawerOverlay" onclick="closeSettingsDrawer()"></div>
+
+    <!-- Settings Drawer -->
+    <aside class="settings-drawer" id="settingsDrawer">
+        <div class="drawer-header">
+            <div class="drawer-title">Settings</div>
+            <button class="drawer-close" onclick="closeSettingsDrawer()">×</button>
+        </div>
+        <div class="drawer-content">
+            <!-- API Key Section -->
+            <div class="drawer-section">
+                <div class="drawer-section-title">OpenAI API Key</div>
+                <div class="drawer-row">
+                    <input 
+                        type="password" 
+                        id="apiKeyInput" 
+                        class="drawer-input" 
+                        placeholder="sk-..."
+                    >
+                    <button class="btn btn-secondary" onclick="saveApiKey()">Save</button>
+                </div>
+                <button class="btn btn-danger" onclick="clearApiKey()" id="clearKeyBtn" style="display: none; width: 100%;">Clear Key</button>
+                <div id="apiKeyStatus" class="api-status hidden">
+                    <span>✓</span> API Key Saved
+                </div>
+            </div>
+
+            <!-- Custom Prompts Section -->
+            <div class="drawer-section">
+                <div class="drawer-section-title">Custom Prompts</div>
+                
+                <label class="drawer-label" for="deepPromptTextarea">Deep Analysis Prompt</label>
+                <textarea id="deepPromptTextarea" class="drawer-textarea" placeholder="Enter custom prompt..."></textarea>
+                <div class="drawer-help">Use {text1} and {text2} as placeholders</div>
+            </div>
+
+            <div class="drawer-section">
+                <label class="drawer-label" for="quickPromptTextarea">Quick Analysis Prompt</label>
+                <textarea id="quickPromptTextarea" class="drawer-textarea" placeholder="Enter custom prompt..."></textarea>
+                <div class="drawer-help">Use {text1} and {text2} as placeholders</div>
+            </div>
+        </div>
+        <div class="drawer-footer">
+            <button class="btn btn-secondary" onclick="resetPrompts()">Reset to Default</button>
+            <button class="btn btn-primary" onclick="savePrompts()">Save Prompts</button>
+        </div>
+    </aside>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        let panelCount = 0;
+        const maxPanels = 5;
+        const panelLetters = ['1', '2', '3', '4', '5'];
+        let compareMode = false;
+
+        // Settings Drawer
+        function openSettingsDrawer() {
+            document.getElementById('drawerOverlay').classList.add('visible');
+            document.getElementById('settingsDrawer').classList.add('visible');
+            
+            // Load saved prompts
+            const savedDeepPrompt = localStorage.getItem('custom_deep_prompt');
+            const savedQuickPrompt = localStorage.getItem('custom_quick_prompt');
+            
+            document.getElementById('deepPromptTextarea').value = savedDeepPrompt || DEFAULT_DEEP_PROMPT;
+            document.getElementById('quickPromptTextarea').value = savedQuickPrompt || DEFAULT_QUICK_PROMPT;
+        }
+
+        function closeSettingsDrawer() {
+            document.getElementById('drawerOverlay').classList.remove('visible');
+            document.getElementById('settingsDrawer').classList.remove('visible');
+        }
+
+        // API Key Management
+        function loadApiKey() {
+            const apiKey = localStorage.getItem('openai_api_key');
+            if (apiKey) {
+                document.getElementById('apiKeyInput').value = apiKey;
+                document.getElementById('apiKeyStatus').classList.remove('hidden');
+                document.getElementById('clearKeyBtn').style.display = 'block';
+                updateAnalyzeButton();
+            }
+        }
+
+        function saveApiKey() {
+            const apiKey = document.getElementById('apiKeyInput').value.trim();
+            if (!apiKey) {
+                showToast('Please enter an API key');
+                return;
+            }
+            
+            if (!apiKey.startsWith('sk-')) {
+                showToast('API key should start with sk-');
+                return;
+            }
+            
+            localStorage.setItem('openai_api_key', apiKey);
+            document.getElementById('apiKeyStatus').classList.remove('hidden');
+            document.getElementById('clearKeyBtn').style.display = 'block';
+            showToast('API key saved successfully');
+            updateAnalyzeButton();
+        }
+
+        function clearApiKey() {
+            if (confirm('Are you sure you want to clear the saved API key?')) {
+                localStorage.removeItem('openai_api_key');
+                document.getElementById('apiKeyInput').value = '';
+                document.getElementById('apiKeyStatus').classList.add('hidden');
+                document.getElementById('clearKeyBtn').style.display = 'none';
+                showToast('API key cleared');
+                updateAnalyzeButton();
+            }
+        }
+
+        function updateAnalyzeButton() {
+            const hasApiKey = !!localStorage.getItem('openai_api_key');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const quickAnalyzeBtn = document.getElementById('quickAnalyzeBtn');
+            if (analyzeBtn) {
+                analyzeBtn.disabled = !hasApiKey;
+                analyzeBtn.title = hasApiKey ? '' : 'Add API key in settings';
+            }
+            if (quickAnalyzeBtn) {
+                quickAnalyzeBtn.disabled = !hasApiKey;
+                quickAnalyzeBtn.title = hasApiKey ? '' : 'Add API key in settings';
+            }
+        }
+
+        // AI Analysis
+        async function analyzeWithAI() {
+            const apiKey = localStorage.getItem('openai_api_key');
+            if (!apiKey) {
+                showToast('Please save your API key first');
+                return;
+            }
+
+            const panel1Num = parseInt(document.getElementById('comparePanel1').value);
+            const panel2Num = parseInt(document.getElementById('comparePanel2').value);
+            
+            if (panel1Num === panel2Num) {
+                showToast('Please select two different prompts to analyze');
+                return;
+            }
+            
+            const text1 = document.getElementById(`prompt${panel1Num}`).value;
+            const text2 = document.getElementById(`prompt${panel2Num}`).value;
+            
+            if (!text1 || !text2) {
+                showToast('Both prompts need content to analyze');
+                return;
+            }
+
+            const analysisPanel = document.getElementById('analysisPanel');
+            const analysisContent = document.getElementById('analysisContent');
+            analysisPanel.classList.add('visible');
+            analysisContent.innerHTML = `
+                <div class="analysis-loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing prompts with GPT-5.2...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-5.2',
+                        messages: [{
+                            role: 'user',
+                            content: getDeepPrompt(text1, text2)
+                        }],
+                        max_completion_tokens: 2000,
+                        temperature: 0.7
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'API request failed');
+                }
+
+                const data = await response.json();
+                const analysis = data.choices[0].message.content;
+                
+                analysisContent.innerHTML = `<div style="line-height: 1.8;">${markdownToHtml(analysis)}</div>`;
+                
+            } catch (error) {
+                analysisContent.innerHTML = `
+                    <div style="color: var(--accent-danger); padding: 20px;">
+                        <strong>Error:</strong> ${escapeHtml(error.message)}
+                        <br><br>
+                        Please check your API key and try again.
+                    </div>
+                `;
+            }
+        }
+
+        async function quickAnalyze() {
+            const apiKey = localStorage.getItem('openai_api_key');
+            if (!apiKey) {
+                showToast('Please save your API key first');
+                return;
+            }
+
+            const panel1Num = parseInt(document.getElementById('comparePanel1').value);
+            const panel2Num = parseInt(document.getElementById('comparePanel2').value);
+            
+            if (panel1Num === panel2Num) {
+                showToast('Please select two different prompts to analyze');
+                return;
+            }
+            
+            const text1 = document.getElementById(`prompt${panel1Num}`).value;
+            const text2 = document.getElementById(`prompt${panel2Num}`).value;
+            
+            if (!text1 || !text2) {
+                showToast('Both prompts need content to analyze');
+                return;
+            }
+
+            const analysisPanel = document.getElementById('analysisPanel');
+            const analysisContent = document.getElementById('analysisContent');
+            analysisPanel.classList.add('visible');
+            analysisContent.innerHTML = `
+                <div class="analysis-loading">
+                    <div class="spinner"></div>
+                    <p>Quick analyzing prompts with GPT-5.2...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-5.2',
+                        messages: [{
+                            role: 'user',
+                            content: getQuickPrompt(text1, text2)
+                        }],
+                        max_completion_tokens: 500,
+                        temperature: 0.7
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'API request failed');
+                }
+
+                const data = await response.json();
+                const analysis = data.choices[0].message.content;
+                
+                analysisContent.innerHTML = `<div style="line-height: 1.8;">${markdownToHtml(analysis)}</div>`;
+                
+            } catch (error) {
+                analysisContent.innerHTML = `
+                    <div style="color: var(--accent-danger); padding: 20px;">
+                        <strong>Error:</strong> ${escapeHtml(error.message)}
+                        <br><br>
+                        Please check your API key and try again.
+                    </div>
+                `;
+            }
+        }
+
+        function closeAnalysis() {
+            document.getElementById('analysisPanel').classList.remove('visible');
+        }
+
+        // Prompt Management
+        const DEFAULT_DEEP_PROMPT = `I have two prompts that I'm comparing. Please analyze the key differences between them and explain:
+
+1. What are the most important semantic differences?
+2. How do these changes affect the meaning or intent?
+3. Which version might be more effective and why?
+4. Any recommendations for improvements?
+
+Prompt 1:
+{text1}
+
+Prompt 2:
+{text2}
+
+Please provide a clear, concise analysis focusing on the meaningful differences. Do not include any preamble, conclusions, or meta-commentary.`;
+
+        const DEFAULT_QUICK_PROMPT = `Please briefly list the key differences between these two prompts:
+
+Prompt 1:
+{text1}
+
+Prompt 2:
+{text2}`;
+
+        function openPromptSettings() {
+            openSettingsDrawer();
+        }
+
+        function closePromptSettings() {
+            closeSettingsDrawer();
+        }
+
+        function savePrompts() {
+            const deepPrompt = document.getElementById('deepPromptTextarea').value.trim();
+            const quickPrompt = document.getElementById('quickPromptTextarea').value.trim();
+            
+            if (!deepPrompt || !quickPrompt) {
+                showToast('Both prompts are required');
+                return;
+            }
+            
+            localStorage.setItem('custom_deep_prompt', deepPrompt);
+            localStorage.setItem('custom_quick_prompt', quickPrompt);
+            
+            showToast('Prompts saved successfully');
+            closeSettingsDrawer();
+        }
+
+        function resetPrompts() {
+            if (confirm('Reset both prompts to default values?')) {
+                document.getElementById('deepPromptTextarea').value = DEFAULT_DEEP_PROMPT;
+                document.getElementById('quickPromptTextarea').value = DEFAULT_QUICK_PROMPT;
+                localStorage.removeItem('custom_deep_prompt');
+                localStorage.removeItem('custom_quick_prompt');
+                showToast('Prompts reset to default');
+            }
+        }
+
+        function getDeepPrompt(text1, text2) {
+            const customPrompt = localStorage.getItem('custom_deep_prompt');
+            const prompt = customPrompt || DEFAULT_DEEP_PROMPT;
+            return prompt.replace(/{text1}/g, text1).replace(/{text2}/g, text2);
+        }
+
+        function getQuickPrompt(text1, text2) {
+            const customPrompt = localStorage.getItem('custom_quick_prompt');
+            const prompt = customPrompt || DEFAULT_QUICK_PROMPT;
+            return prompt.replace(/{text1}/g, text1).replace(/{text2}/g, text2);
+        }
+
+        // Initialize with 2 panels
+        function init() {
+            addPanel();
+            addPanel();
+            updateCompareControls();
+        }
+
+        // Add a new panel
+        function addPanel() {
+            if (panelCount >= maxPanels) return;
+
+            const panelNum = panelCount + 1;
+            const panelLetter = panelLetters[panelCount];
+            
+            const panelHTML = `
+                <div class="panel" id="panel${panelNum}" data-panel="${panelNum}">
+                    ${panelCount >= 2 ? `<button class="remove-panel-btn" onclick="removePanel(${panelNum})">×</button>` : ''}
+                    <div class="panel-header">
+                        <div class="panel-title">Prompt ${panelLetter}</div>
+                        <div class="stats">
+                            <span class="stat">Characters: <span id="charCount${panelNum}">0</span></span>
+                            <span class="stat">Words: <span id="wordCount${panelNum}">0</span></span>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <textarea id="prompt${panelNum}" placeholder="Paste your prompt here..."></textarea>
+                        <div id="diffEditor${panelNum}" class="diff-editor" contenteditable="true" data-placeholder="Paste your prompt here..."></div>
+                    </div>
+                    <div id="diffLegend${panelNum}" class="diff-legend" style="display: none;">
+                        <div class="diff-legend-item">
+                            <div class="diff-legend-box diff-legend-added"></div>
+                            <span>Added</span>
+                        </div>
+                        <div class="diff-legend-item">
+                            <div class="diff-legend-box diff-legend-removed"></div>
+                            <span>Removed</span>
+                        </div>
+                    </div>
+                    <div class="panel-footer">
+                        <button class="btn btn-secondary" onclick="copyPrompt(${panelNum})">Copy</button>
+                        <button class="btn btn-secondary" onclick="clearPrompt(${panelNum})">Clear</button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('panelContainer').insertAdjacentHTML('beforeend', panelHTML);
+            
+            const textarea = document.getElementById(`prompt${panelNum}`);
+            const diffEditor = document.getElementById(`diffEditor${panelNum}`);
+            
+            textarea.addEventListener('input', () => {
+                updateCounts(panelNum);
+                if (compareMode) {
+                    refreshComparison();
+                }
+            });
+            
+            diffEditor.addEventListener('input', () => {
+                syncFromDiffEditor(panelNum);
+                updateCounts(panelNum);
+                if (compareMode) {
+                    clearTimeout(diffEditor.refreshTimeout);
+                    diffEditor.refreshTimeout = setTimeout(refreshComparison, 300);
+                }
+            });
+            
+            updateCounts(panelNum);
+
+            panelCount++;
+            updateAddButton();
+            updateCompareControls();
+        }
+
+        // Remove a panel
+        function removePanel(panelNum) {
+            if (panelCount <= 2) return;
+
+            const panel = document.getElementById(`panel${panelNum}`);
+            panel.remove();
+            panelCount--;
+            updateAddButton();
+            updateCompareControls();
+            
+            if (compareMode) {
+                toggleCompare();
+            }
+        }
+
+        // Update the add button state
+        function updateAddButton() {
+            const addBtn = document.getElementById('addPanelBtn');
+            if (panelCount >= maxPanels) {
+                addBtn.disabled = true;
+                addBtn.textContent = 'Max reached';
+            } else {
+                addBtn.disabled = false;
+                addBtn.textContent = '+ Add Prompt';
+            }
+        }
+
+        // Update compare controls visibility and options
+        function updateCompareControls() {
+            const compareControls = document.getElementById('compareControls');
+            const select1 = document.getElementById('comparePanel1');
+            const select2 = document.getElementById('comparePanel2');
+            
+            if (panelCount >= 2) {
+                compareControls.style.display = 'flex';
+                
+                select1.innerHTML = '';
+                select2.innerHTML = '';
+                
+                const panels = document.querySelectorAll('.panel');
+                panels.forEach((panel, index) => {
+                    const option1 = document.createElement('option');
+                    const option2 = document.createElement('option');
+                    option1.value = panel.dataset.panel;
+                    option2.value = panel.dataset.panel;
+                    option1.textContent = `Prompt ${panelLetters[index]}`;
+                    option2.textContent = `Prompt ${panelLetters[index]}`;
+                    select1.appendChild(option1);
+                    select2.appendChild(option2);
+                });
+                
+                if (select2.options.length > 1) {
+                    select2.selectedIndex = 1;
+                }
+                
+                updateAnalyzeButton();
+            } else {
+                compareControls.style.display = 'none';
+            }
+        }
+
+        // Handle compare select change
+        function handleCompareSelectChange() {
+            if (compareMode) {
+                exitCompareMode();
+                setTimeout(() => toggleCompare(), 50);
+            }
+        }
+
+        // Toggle compare mode
+        function toggleCompare() {
+            const compareBtn = document.getElementById('compareBtn');
+            
+            if (!compareMode) {
+                const panel1Num = parseInt(document.getElementById('comparePanel1').value);
+                const panel2Num = parseInt(document.getElementById('comparePanel2').value);
+                
+                if (panel1Num === panel2Num) {
+                    showToast('Please select two different prompts to compare');
+                    return;
+                }
+                
+                const text1 = document.getElementById(`prompt${panel1Num}`).value;
+                const text2 = document.getElementById(`prompt${panel2Num}`).value;
+                
+                if (!text1 || !text2) {
+                    showToast('Both prompts need content to compare');
+                    return;
+                }
+                
+                compareMode = true;
+                window.comparePanel1 = panel1Num;
+                window.comparePanel2 = panel2Num;
+                
+                const diffEditor1 = document.getElementById(`diffEditor${panel1Num}`);
+                const diffEditor2 = document.getElementById(`diffEditor${panel2Num}`);
+                diffEditor1.textContent = text1;
+                diffEditor2.textContent = text2;
+                
+                const panel1 = document.getElementById(`panel${panel1Num}`);
+                const panel2 = document.getElementById(`panel${panel2Num}`);
+                panel1.classList.add('comparing');
+                panel2.classList.add('comparing');
+                
+                document.getElementById(`diffLegend${panel1Num}`).style.display = 'flex';
+                document.getElementById(`diffLegend${panel2Num}`).style.display = 'flex';
+                
+                refreshComparison();
+                
+                compareBtn.textContent = 'Hide Differences';
+                compareBtn.classList.add('active');
+                
+            } else {
+                exitCompareMode();
+            }
+        }
+
+        // Refresh the comparison display
+        function refreshComparison() {
+            if (!compareMode) return;
+            
+            const panel1Num = window.comparePanel1;
+            const panel2Num = window.comparePanel2;
+            
+            const text1 = document.getElementById(`prompt${panel1Num}`).value;
+            const text2 = document.getElementById(`prompt${panel2Num}`).value;
+            
+            if (!text1 || !text2) return;
+            
+            const diff = computeDiff(text1, text2);
+            
+            const diffEditor1 = document.getElementById(`diffEditor${panel1Num}`);
+            const diffEditor2 = document.getElementById(`diffEditor${panel2Num}`);
+            
+            const savedSelection1 = saveCursorPosition(diffEditor1);
+            const savedSelection2 = saveCursorPosition(diffEditor2);
+            
+            diffEditor1.innerHTML = generateDiffHTML(diff, 'removed');
+            diffEditor2.innerHTML = generateDiffHTML(diff, 'added');
+            
+            restoreCursorPosition(diffEditor1, savedSelection1);
+            restoreCursorPosition(diffEditor2, savedSelection2);
+        }
+
+        // Sync content from diff editor back to textarea
+        function syncFromDiffEditor(panelNum) {
+            const diffEditor = document.getElementById(`diffEditor${panelNum}`);
+            const textarea = document.getElementById(`prompt${panelNum}`);
+            textarea.value = diffEditor.innerText || '';
+        }
+
+        // Save cursor position
+        function saveCursorPosition(element) {
+            const selection = window.getSelection();
+            if (selection.rangeCount === 0) return null;
+            
+            const range = selection.getRangeAt(0);
+            const preCaretRange = range.cloneRange();
+            preCaretRange.selectNodeContents(element);
+            preCaretRange.setEnd(range.endContainer, range.endOffset);
+            const caretOffset = preCaretRange.toString().length;
+            
+            return caretOffset;
+        }
+
+        // Restore cursor position
+        function restoreCursorPosition(element, offset) {
+            if (offset === null || offset === undefined) return;
+            
+            const selection = window.getSelection();
+            const range = document.createRange();
+            
+            try {
+                let currentOffset = 0;
+                let found = false;
+                
+                const walk = document.createTreeWalker(
+                    element,
+                    NodeFilter.SHOW_TEXT,
+                    null,
+                    false
+                );
+                
+                while (walk.nextNode()) {
+                    const node = walk.currentNode;
+                    const nodeLength = node.textContent.length;
+                    
+                    if (currentOffset + nodeLength >= offset) {
+                        range.setStart(node, offset - currentOffset);
+                        range.setEnd(node, offset - currentOffset);
+                        found = true;
+                        break;
+                    }
+                    currentOffset += nodeLength;
+                }
+                
+                if (found) {
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
+            } catch (e) {
+                range.selectNodeContents(element);
+                range.collapse(false);
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+        }
+
+        // Exit compare mode
+        function exitCompareMode() {
+            if (!compareMode) return;
+            
+            if (window.comparePanel1) syncFromDiffEditor(window.comparePanel1);
+            if (window.comparePanel2) syncFromDiffEditor(window.comparePanel2);
+            
+            const panel1 = document.getElementById(`panel${window.comparePanel1}`);
+            const panel2 = document.getElementById(`panel${window.comparePanel2}`);
+            
+            if (panel1) {
+                panel1.classList.remove('comparing');
+                document.getElementById(`diffLegend${window.comparePanel1}`).style.display = 'none';
+            }
+            if (panel2) {
+                panel2.classList.remove('comparing');
+                document.getElementById(`diffLegend${window.comparePanel2}`).style.display = 'none';
+            }
+            
+            compareMode = false;
+            const compareBtn = document.getElementById('compareBtn');
+            compareBtn.textContent = 'Show Differences';
+            compareBtn.classList.remove('active');
+            
+            window.comparePanel1 = null;
+            window.comparePanel2 = null;
+        }
+
+        // Compute word-level diff using Longest Common Subsequence (LCS)
+        function computeDiff(text1, text2) {
+            const words1 = text1.split(/(\s+)/);
+            const words2 = text2.split(/(\s+)/);
+            
+            const lcs = computeLCS(words1, words2);
+            return buildDiff(words1, words2, lcs);
+        }
+        
+        // Compute Longest Common Subsequence matrix
+        function computeLCS(words1, words2) {
+            const n = words1.length;
+            const m = words2.length;
+            const lcs = Array(n + 1).fill(null).map(() => Array(m + 1).fill(0));
+            
+            for (let i = 1; i <= n; i++) {
+                for (let j = 1; j <= m; j++) {
+                    if (words1[i - 1] === words2[j - 1]) {
+                        lcs[i][j] = lcs[i - 1][j - 1] + 1;
+                    } else {
+                        lcs[i][j] = Math.max(lcs[i - 1][j], lcs[i][j - 1]);
+                    }
+                }
+            }
+            
+            return lcs;
+        }
+        
+        // Build diff from LCS matrix
+        function buildDiff(words1, words2, lcs) {
+            const diff = [];
+            let i = words1.length;
+            let j = words2.length;
+            
+            while (i > 0 || j > 0) {
+                if (i > 0 && j > 0 && words1[i - 1] === words2[j - 1]) {
+                    diff.unshift({ type: 'unchanged', value: words1[i - 1] });
+                    i--;
+                    j--;
+                } else if (j > 0 && (i === 0 || lcs[i][j - 1] >= lcs[i - 1][j])) {
+                    diff.unshift({ type: 'added', value: words2[j - 1] });
+                    j--;
+                } else if (i > 0 && (j === 0 || lcs[i][j - 1] < lcs[i - 1][j])) {
+                    diff.unshift({ type: 'removed', value: words1[i - 1] });
+                    i--;
+                }
+            }
+            
+            return diff;
+        }
+
+        // Generate HTML for diff display
+        function generateDiffHTML(diff, focus) {
+            return diff.map(item => {
+                if (item.type === 'unchanged') {
+                    return `<span class="diff-unchanged">${escapeHtml(item.value)}</span>`;
+                } else if (item.type === 'added') {
+                    return focus === 'added' 
+                        ? `<span class="diff-added">${escapeHtml(item.value)}</span>`
+                        : '';
+                } else if (item.type === 'removed') {
+                    return focus === 'removed'
+                        ? `<span class="diff-removed">${escapeHtml(item.value)}</span>`
+                        : '';
+                }
+                return '';
+            }).join('');
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Strip markdown formatting to plain text
+        function stripMarkdown(text) {
+            if (!text) return text;
+            
+            let result = text;
+            
+            result = result.replace(/```[\s\S]*?```/g, '');
+            result = result.replace(/`[^`]*`/g, '');
+            result = result.replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1');
+            result = result.replace(/!\[([^\]]*)\]\([^\)]+\)/g, '$1');
+            result = result.replace(/^#{1,6}\s+(.+)$/gm, '$1');
+            result = result.replace(/\*\*([^*]+)\*\*/g, '$1');
+            result = result.replace(/__([^_]+)__/g, '$1');
+            result = result.replace(/\*([^*]+)\*/g, '$1');
+            result = result.replace(/_([^_]+)_/g, '$1');
+            result = result.replace(/^[-*]{3,}$/gm, '');
+            result = result.replace(/\n{3,}/g, '\n\n');
+            result = result.trim();
+            
+            return result;
+        }
+
+        // Convert markdown to HTML
+        function markdownToHtml(text) {
+            if (!text) return text;
+            
+            let result = text;
+            result = escapeHtml(result);
+            
+            const lines = result.split('\n');
+            const processedLines = [];
+            let inList = false;
+            let listType = null;
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                const nextLine = i < lines.length - 1 ? lines[i + 1].trim() : '';
+                
+                if (line.match(/^#{1,6}\s/)) {
+                    if (inList) {
+                        processedLines.push(`</${listType}>`);
+                        inList = false;
+                        listType = null;
+                    }
+                    const headerMatch = line.match(/^(#{1,6})\s+(.+)$/);
+                    if (headerMatch) {
+                        const level = headerMatch[1].length;
+                        processedLines.push(`<h${level}>${headerMatch[2]}</h${level}>`);
+                        continue;
+                    }
+                }
+                
+                if (line.match(/^\d+\.\s+/)) {
+                    if (!inList || listType !== 'ol') {
+                        if (inList) {
+                            processedLines.push(`</${listType}>`);
+                        }
+                        inList = true;
+                        listType = 'ol';
+                        processedLines.push('<ol>');
+                    }
+                    const listMatch = line.match(/^\d+\.\s+(.+)$/);
+                    if (listMatch) {
+                        processedLines.push(`<li>${listMatch[1]}</li>`);
+                    }
+                    if (nextLine && !nextLine.match(/^\d+\.\s+/) && nextLine !== '') {
+                        processedLines.push(`</${listType}>`);
+                        inList = false;
+                        listType = null;
+                    }
+                    continue;
+                }
+                
+                if (line.match(/^[-*]\s+/)) {
+                    if (!inList || listType !== 'ul') {
+                        if (inList) {
+                            processedLines.push(`</${listType}>`);
+                        }
+                        inList = true;
+                        listType = 'ul';
+                        processedLines.push('<ul>');
+                    }
+                    const listMatch = line.match(/^[-*]\s+(.+)$/);
+                    if (listMatch) {
+                        processedLines.push(`<li>${listMatch[1]}</li>`);
+                    }
+                    if (nextLine && !nextLine.match(/^[-*]\s+/) && nextLine !== '' && !nextLine.match(/^\d+\.\s+/)) {
+                        processedLines.push(`</${listType}>`);
+                        inList = false;
+                        listType = null;
+                    }
+                    continue;
+                }
+                
+                if (inList && line !== '') {
+                    processedLines.push(`</${listType}>`);
+                    inList = false;
+                    listType = null;
+                }
+                
+                if (line.match(/^[-*]{3,}$/)) {
+                    processedLines.push('<hr>');
+                    continue;
+                }
+                
+                if (line !== '') {
+                    processedLines.push(`<p>${line}</p>`);
+                }
+            }
+            
+            if (inList) {
+                processedLines.push(`</${listType}>`);
+            }
+            
+            result = processedLines.join('\n');
+            
+            result = result.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
+            result = result.replace(/`([^`]+)`/g, '<code>$1</code>');
+            result = result.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            result = result.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+            result = result.replace(/(?<!\*)\*(?!\*)([^*]+?)(?<!\*)\*(?!\*)/g, '<em>$1</em>');
+            result = result.replace(/\[([^\]]+)\]\(([^\)]+)\)/g, '<a href="$2">$1</a>');
+            
+            return result;
+        }
+
+        // Update character and word counts
+        function updateCounts(promptNum) {
+            const textarea = document.getElementById(`prompt${promptNum}`);
+            if (!textarea) return;
+            
+            const text = textarea.value;
+            const charCount = text.length;
+            const wordCount = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+
+            const charElement = document.getElementById(`charCount${promptNum}`);
+            const wordElement = document.getElementById(`wordCount${promptNum}`);
+            
+            if (charElement) charElement.textContent = charCount.toLocaleString();
+            if (wordElement) wordElement.textContent = wordCount.toLocaleString();
+        }
+
+        // Copy prompt to clipboard
+        async function copyPrompt(promptNum) {
+            const textarea = document.getElementById(`prompt${promptNum}`);
+            const button = event.target;
+            
+            try {
+                await navigator.clipboard.writeText(textarea.value);
+                
+                const originalText = button.innerHTML;
+                button.classList.add('copied');
+                button.innerHTML = 'Copied!';
+                
+                showToast(`Prompt copied to clipboard!`);
+                
+                setTimeout(() => {
+                    button.classList.remove('copied');
+                    button.innerHTML = originalText;
+                }, 2000);
+            } catch (err) {
+                showToast('Failed to copy to clipboard');
+            }
+        }
+
+        // Clear prompt
+        function clearPrompt(promptNum) {
+            const textarea = document.getElementById(`prompt${promptNum}`);
+            const diffEditor = document.getElementById(`diffEditor${promptNum}`);
+            
+            textarea.value = '';
+            diffEditor.innerHTML = '';
+            updateCounts(promptNum);
+            
+            if (compareMode) {
+                refreshComparison();
+            }
+            
+            if (compareMode && (promptNum === window.comparePanel1 || promptNum === window.comparePanel2)) {
+                diffEditor.focus();
+            } else {
+                textarea.focus();
+            }
+        }
+
+        // Show toast notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                const activeElement = document.activeElement;
+                
+                if (activeElement.tagName === 'TEXTAREA') {
+                    const panelNum = parseInt(activeElement.id.replace('prompt', ''));
+                    clearPrompt(panelNum);
+                } else if (activeElement.classList.contains('diff-editor')) {
+                    const panelNum = parseInt(activeElement.id.replace('diffEditor', ''));
+                    clearPrompt(panelNum);
+                }
+            }
+            
+            if (e.key === 'Escape') {
+                if (compareMode) {
+                    exitCompareMode();
+                }
+                closeSettingsDrawer();
+            }
+        });
+
+        // Initialize on page load
+        init();
+        loadApiKey();
+    </script>
+</body>
+</html>
